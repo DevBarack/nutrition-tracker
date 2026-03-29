@@ -1,36 +1,100 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# NutriTrack — Personal Nutrition Tracker
 
-## Getting Started
+A full-stack nutrition tracking web app with AI-powered video meal analysis. Track your daily calories, macros, and diet goals with a clean mobile-first dark UI.
 
-First, run the development server:
+## Features
+
+- **Diet Profile Setup** — Set calorie goals and choose from preset diets (Keto, Mediterranean, IF, etc.) with customizable macro splits
+- **Daily Calorie Dashboard** — Circular progress ring, macro breakdown bars, and meal list grouped by type
+- **Manual Meal Entry** — Quick-add meals with calories, macros, and meal type
+- **Video Meal Analyzer** — Paste a YouTube/TikTok URL, AI extracts transcript, Claude estimates calories and macros
+- **History & Insights** — 30-day color-coded calendar, weekly trend chart, streak counter
+- **Auth** — Email/password authentication via Supabase
+
+## Tech Stack
+
+- **Frontend:** Next.js 14 (App Router), TypeScript, Tailwind CSS
+- **Components:** shadcn/ui-style components
+- **State:** Zustand
+- **Database & Auth:** Supabase (PostgreSQL + Row Level Security)
+- **AI:** Claude API (claude-sonnet-4-20250514) for meal analysis
+- **Charts:** Recharts
+
+## Setup
+
+### 1. Install dependencies
+
+```bash
+cd nutrition-tracker
+npm install
+```
+
+### 2. Create Supabase project
+
+1. Go to [supabase.com](https://supabase.com) and create a new project
+2. Go to **SQL Editor** and run the contents of `supabase/migration.sql`
+3. Go to **Authentication > Providers** and ensure Email provider is enabled
+
+### 3. Configure environment variables
+
+```bash
+cp .env.example .env.local
+```
+
+Fill in your values:
+
+| Variable | Where to find it |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase Dashboard > Settings > API |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase Dashboard > Settings > API |
+| `YOUTUBE_API_KEY` | Google Cloud Console > YouTube Data API v3 |
+| `ANTHROPIC_API_KEY` | console.anthropic.com |
+
+### 4. Run the dev server
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Project Structure
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```
+src/
+├── app/
+│   ├── page.tsx              # Dashboard (daily log)
+│   ├── login/page.tsx        # Auth page
+│   ├── profile/page.tsx      # Diet profile setup
+│   ├── analyzer/page.tsx     # Video meal analyzer
+│   ├── history/page.tsx      # History & insights
+│   └── api/
+│       ├── profile/route.ts  # Profile CRUD
+│       └── analyze-video/route.ts  # Video → AI analysis
+├── components/
+│   ├── ui/                   # Base UI components
+│   ├── providers.tsx         # Supabase + toast providers
+│   ├── nav-bar.tsx           # Bottom navigation
+│   ├── calorie-ring.tsx      # SVG circular progress
+│   ├── macro-bar.tsx         # Macro progress bars
+│   ├── meal-list.tsx         # Grouped meal display
+│   └── meal-form.tsx         # Add meal dialog
+├── lib/
+│   ├── supabase/client.ts    # Browser Supabase client
+│   ├── supabase/server.ts    # Server Supabase client
+│   ├── store.ts              # Zustand store
+│   ├── types.ts              # TypeScript types
+│   ├── diet-presets.ts       # Diet macro presets
+│   └── utils.ts              # cn() utility
+├── middleware.ts              # Auth redirect middleware
+supabase/
+└── migration.sql              # Database schema
+```
 
-## Learn More
+## Database Schema
 
-To learn more about Next.js, take a look at the following resources:
+**user_profiles**: `id`, `user_id`, `calorie_goal`, `diet_type`, `fat_pct`, `protein_pct`, `carbs_pct`, `created_at`, `updated_at`
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+**meals**: `id`, `user_id`, `meal_name`, `calories`, `fat_g`, `protein_g`, `carbs_g`, `meal_type`, `source`, `video_url`, `logged_at`, `created_at`
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+All tables have Row Level Security enabled — users can only access their own data.

@@ -1,101 +1,72 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import { useStore } from "@/lib/store";
+import { t } from "@/lib/translations";
+import { CalorieRing } from "@/components/calorie-ring";
+import { MacroBar } from "@/components/macro-bar";
+import { MealList } from "@/components/meal-list";
+import { MealForm } from "@/components/meal-form";
+import { Skeleton } from "@/components/ui/skeleton";
+import { format } from "date-fns";
+
+export default function DashboardPage() {
+  const { profile, todayMeals, isLoading, lang } = useStore();
+
+  if (isLoading) {
+    return (
+      <div className="animate-fade-up space-y-5 px-4 pt-12">
+        <Skeleton className="h-8 w-48 rounded-2xl" />
+        <Skeleton className="mx-auto h-48 w-full rounded-3xl" />
+        <Skeleton className="h-20 w-full rounded-2xl" />
+        <Skeleton className="h-40 rounded-3xl" />
+      </div>
+    );
+  }
+
+  if (!profile) return <div className="flex min-h-[60vh] items-center justify-center"><p className="text-[#555]">Loading...</p></div>;
+
+  const totalCalories = todayMeals.reduce((s, m) => s + m.calories, 0);
+  const totalFat = todayMeals.reduce((s, m) => s + Number(m.fat_g), 0);
+  const totalProtein = todayMeals.reduce((s, m) => s + Number(m.protein_g), 0);
+  const totalCarbs = todayMeals.reduce((s, m) => s + Number(m.carbs_g), 0);
+  const fatGoalG = (profile.calorie_goal * profile.fat_pct) / 100 / 9;
+  const proteinGoalG = (profile.calorie_goal * profile.protein_pct) / 100 / 4;
+  const carbsGoalG = (profile.calorie_goal * profile.carbs_pct) / 100 / 4;
+
   return (
-    <div className="grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20 font-[family-name:var(--font-geist-sans)]">
-      <main className="flex flex-col gap-8 row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="https://nextjs.org/icons/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="list-inside list-decimal text-sm text-center sm:text-left font-[family-name:var(--font-geist-mono)]">
-          <li className="mb-2">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] px-1 py-0.5 rounded font-semibold">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li>Save and see your changes instantly.</li>
-        </ol>
-
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="https://nextjs.org/icons/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:min-w-44"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+    <div className="animate-fade-up space-y-5 px-4 pt-12" dir={lang === "ar" ? "rtl" : "ltr"}>
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <p className="text-xs tracking-wide text-[#555]">{format(new Date(), "EEEE, MMMM d")}</p>
+          <h1 className="text-2xl font-bold">{t(lang, "today")}</h1>
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-6 flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="https://nextjs.org/icons/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="https://nextjs.org/icons/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="https://nextjs.org/icons/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
+        <div className="flex items-center gap-2">
+          <span className="rounded-full bg-[#c8e972]/10 px-3 py-1 text-[10px] font-semibold text-[#c8e972] ring-1 ring-[#c8e972]/15">
+            {profile.diet_type}
+          </span>
+          <MealForm />
+        </div>
+      </div>
+
+      {/* Gauge Card */}
+      <div className="saudi-pattern rounded-3xl bg-[#0a0a0a] px-4 pb-6 pt-4 ring-1 ring-white/[0.04]">
+        <div className="mb-2 flex items-center justify-between px-2">
+          <span className="text-xs text-[#555]">{lang === "ar" ? "بيانات اليوم" : "All Health Data"}</span>
+          <span className="text-xs text-[#555]">{t(lang, "today")}</span>
+        </div>
+        <CalorieRing consumed={totalCalories} goal={profile.calorie_goal} />
+        <div className="mt-8 pt-2">
+          <MacroBar fat={totalFat} protein={totalProtein} carbs={totalCarbs}
+            fatGoal={fatGoalG} proteinGoal={proteinGoalG} carbsGoal={carbsGoalG} />
+        </div>
+      </div>
+
+      {/* Meals */}
+      <div>
+        <h2 className="mb-3 text-sm font-semibold">{t(lang, "todaysMeals")}</h2>
+        <MealList meals={todayMeals} />
+      </div>
     </div>
   );
 }
