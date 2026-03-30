@@ -12,50 +12,66 @@ export function Providers({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
 
   useEffect(() => {
-    const supabase = createClient();
-
     async function init() {
       setIsLoading(true);
-      const { data: { user } } = await supabase.auth.getUser();
 
-      if (!user) { setIsLoading(false); return; }
+      try {
+        const supabase = createClient();
+        const { data: { user }, error: authError } = await supabase.auth.getUser();
 
-      setUser({ id: user.id, email: user.email ?? "" });
+        if (authError || !user) { setIsLoading(false); return; }
 
-      const { data: profile } = await supabase
-        .from("user_profiles").select("*").eq("user_id", user.id).single();
+        setUser({ id: user.id, email: user.email ?? "" });
 
-      if (profile) {
-        setProfile(profile);
-      } else if (pathname !== "/profile") {
-        router.push("/profile");
+        const { data: profile } = await supabase
+          .from("user_profiles").select("*").eq("user_id", user.id).single();
+
+        if (profile) {
+          setProfile(profile);
+        } else if (pathname !== "/profile") {
+          router.push("/profile");
+        }
+
+        const today = new Date().toISOString().split("T")[0];
+
+        // Load meals (always exists)
+        const { data: meals } = await supabase
+          .from("meals").select("*").eq("user_id", user.id).eq("logged_at", today).order("created_at", { ascending: true });
+        if (meals) setTodayMeals(meals);
+
+        // Load workouts (may not exist if v3 migration not run yet)
+        try {
+          const { data: workouts } = await supabase
+            .from("workouts").select("*").eq("user_id", user.id).eq("logged_at", today).order("created_at", { ascending: true });
+          if (workouts) setTodayWorkouts(workouts);
+        } catch {
+          // workouts table may not exist yet — skip silently
+        }
+      } catch {
+        // Supabase connection failed — skip
       }
 
-      const today = new Date().toISOString().split("T")[0];
-
-      const [mealsRes, workoutsRes] = await Promise.all([
-        supabase.from("meals").select("*").eq("user_id", user.id).eq("logged_at", today).order("created_at", { ascending: true }),
-        supabase.from("workouts").select("*").eq("user_id", user.id).eq("logged_at", today).order("created_at", { ascending: true }),
-      ]);
-
-      if (mealsRes.data) setTodayMeals(mealsRes.data);
-      if (workoutsRes.data) setTodayWorkouts(workoutsRes.data);
       setIsLoading(false);
     }
 
     init();
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (session?.user) {
-        setUser({ id: session.user.id, email: session.user.email ?? "" });
-      } else {
-        setUser(null);
-        setProfile(null);
-        setTodayMeals([]);
-      }
-    });
-
-    return () => subscription.unsubscribe();
+    // Auth state listener
+    try {
+      const supabase = createClient();
+      const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+        if (session?.user) {
+          setUser({ id: session.user.id, email: session.user.email ?? "" });
+        } else {
+          setUser(null);
+          setProfile(null);
+          setTodayMeals([]);
+        }
+      });
+      return () => subscription.unsubscribe();
+    } catch {
+      // ignore
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
